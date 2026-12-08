@@ -186,11 +186,15 @@ const CONFIG={
   site:"https://rich-budongsan.github.io"
 };
 const MAXSEL=10;
-const TOPN=10,TOPAREA='봉담';
+const TOPAREA='봉담읍';
+let PICKS=[];try{PICKS=JSON.parse(localStorage.getItem('topPicks')||'[]')}catch(e){}
+const tsave=()=>{try{localStorage.setItem('topMode',state.tm);localStorage.setItem('topN',state.tn);localStorage.setItem('topArea',state.ta);localStorage.setItem('topPicks',JSON.stringify(PICKS))}catch(e){}};
 const $=s=>document.querySelector(s);
 const app=$('#app'),q=$('#q'),reg=$('#reg'),clr=$('#clear');
 let IDX=null,REC=null;
 const state={sort:'d',tab:'new',area:'',dir:true,hi:false,days:45,shown:60,style:'card'};
+Object.assign(state,{tm:'area',tn:10,ta:''});
+try{state.tm=localStorage.getItem('topMode')||'area';state.tn=+(localStorage.getItem('topN')||10);state.ta=localStorage.getItem('topArea')||''}catch(e){}
 let SEL=[];try{SEL=JSON.parse(localStorage.getItem('sel')||'[]')}catch(e){}
 let customTitle='';
 
@@ -235,7 +239,7 @@ function toggle(item){
   saveSel();renderBoard();return true;
 }
 const hasOffice=()=>{try{return !!localStorage.getItem('office_db')||location.hash==='#office'}catch(e){return location.hash==='#office'}};
-const tabs=()=>{const o=location.hash==='#office';return `<div class="tabs"><button class="tab ${!o&&state.tab==='new'?'on':''}" data-tab="new">새 거래</button><button class="tab ${!o&&state.tab==='top'?'on':''}" data-tab="top">${TOPAREA} 최신 ${TOPN}</button><button class="tab ${!o&&state.tab==='find'?'on':''}" data-tab="find">단지 찾기</button></div>`};
+const tabs=()=>{const o=location.hash==='#office';return `<div class="tabs"><button class="tab ${!o&&state.tab==='new'?'on':''}" data-tab="new">새 거래</button><button class="tab ${!o&&state.tab==='top'?'on':''}" data-tab="top">최신 실거래 모아보기</button><button class="tab ${!o&&state.tab==='find'?'on':''}" data-tab="find">단지 찾기</button></div>`};
 
 /* 새 거래 */
 function renderNew(){
@@ -257,27 +261,73 @@ function renderNew(){
   if(innerWidth<=640)app.querySelectorAll('.hide-d').forEach(e=>e.style.display='inline');
 }
 
-/* 봉담 최신 10곳: 단지마다 가장 최근 거래 1건, 최신순 */
-function topList(){
-  const seen=new Set(),out=[];
-  const t=REC.t.filter(x=>x[3].startsWith(TOPAREA)&&!x[8]&&!x[9]).slice().sort((a,b)=>b[4]>a[4]?1:b[4]<a[4]?-1:0);
-  for(const x of t){if(seen.has(x[0]))continue;seen.add(x[0]);out.push(x);if(out.length>=TOPN)break}
+/* 최신 실거래 모아보기: 동네를 고르거나 단지를 직접 골라서 단지별 최신 거래 1건씩 */
+const dongOf=x=>x[3].split(' ')[0];
+const akey=x=>x[2]+'|'+dongOf(x);
+function areaList(){
+  const r=reg.value,m=new Map();
+  REC.t.forEach(x=>{if(r&&x[2]!==r)return;const k=akey(x);m.set(k,(m.get(k)||0)+1)});
+  return [...m.entries()].sort((a,b)=>(b[0].startsWith('화성')-a[0].startsWith('화성'))||a[0].localeCompare(b[0],'ko'));
+}
+function curArea(){
+  const L=areaList();if(!L.length)return '';
+  if(L.some(([k])=>k===state.ta))return state.ta;
+  const d=L.find(([k])=>k.endsWith('|'+TOPAREA));return (d||L[0])[0];
+}
+const recRow=x=>({id:x[0],n:x[1],u:x[3],d:x[4],a:x[5],ar:x[6],f:x[7],hi:x[10],mx:x[11]});
+function areaTop(){
+  const k=curArea(),seen=new Set(),out=[];
+  const t=REC.t.filter(x=>akey(x)===k&&!x[8]&&!x[9]).slice().sort((a,b)=>b[4]>a[4]?1:b[4]<a[4]?-1:0);
+  for(const x of t){if(seen.has(x[0]))continue;seen.add(x[0]);out.push(recRow(x));if(out.length>=state.tn)break}
   return out;
 }
-const topItem=x=>({id:x[0],ar:Math.round(x[6]),d:x[4],a:x[5]});
-function renderTop(){
-  const t=topList();
-  const rows=t.map((x,i)=>{const pct=x[11]?x[5]/x[11]*100:0,it=topItem(x),s=isPicked(it);
+async function pickTopRows(){
+  const got=await Promise.all(PICKS.map(id=>getCx(id).then(cx=>{
+    const ok=cx.t.filter(t=>!t[5]),t=ok.find(t=>!t[6])||ok[0];if(!t)return null;
+    const same=ok.filter(o=>Math.round(o[2])===Math.round(t[2]));
+    return {id:cx.id||id,n:cx.n,u:cx.u,d:t[0],a:t[1],ar:t[2],f:t[3],hi:t[7],mx:same.reduce((m,o)=>Math.max(m,o[1]),0)};
+  }).catch(()=>null)));
+  return got.filter(Boolean).sort((a,b)=>b.d>a.d?1:b.d<a.d?-1:0);
+}
+let TOPROWS=[];
+const topItem=x=>({id:x.id,ar:Math.round(x.ar),d:x.d,a:x.a});
+const topTitle=()=>state.tm==='pick'?`고른 단지 최신 실거래 ${TOPROWS.length}곳`:`${curArea().split('|')[1]} 최신 실거래 ${TOPROWS.length}곳`;
+function sugHTML(){
+  const inp=$('#tpq');const k=inp?norm(inp.value):'';if(!k||!IDX)return '';
+  const r=reg.value;
+  const m=IDX.c.filter(x=>(!r||x[2]===r)&&!PICKS.includes(x[0])&&(norm(x[1]).includes(k)||norm(x[3]).includes(k))).slice(0,8);
+  return m.length?m.map(x=>`<button class="chip" data-tadd="${esc(x[0])}">＋ ${esc(x[1])} <span class="sm">${esc(x[2].replace('서울 ',''))} ${esc(x[3])}</span></button>`).join(''):'<span class="sm">찾는 단지가 없어요. 이름을 짧게 입력해 보세요 (예: 자이)</span>';
+}
+async function renderTop(){
+  const tm=(k,l)=>`<button class="chip ${state.tm===k?'on':''}" data-tm="${k}">${l}</button>`;
+  let ctl='';
+  if(state.tm==='area'){
+    const L=areaList(),cur=curArea();
+    TOPROWS=areaTop();
+    ctl=`<div class="fil"><select id="tarea" aria-label="동네" style="height:42px">${L.map(([k,n])=>{const[g,d]=k.split('|');return `<option value="${esc(k)}" ${k===cur?'selected':''}>${esc(d)} (${esc(g.replace('서울 ','서울 '))})</option>`}).join('')}</select>
+     <span class="sm">보여줄 개수</span>${[4,6,10].map(n=>`<button class="chip ${state.tn===n?'on':''}" data-tn="${n}">${n}곳</button>`).join('')}</div>
+     <p class="sm" style="margin:0 0 8px">고른 동네에서 거래가 가장 최근에 신고된 아파트예요. 단지마다 최신 거래 1건만 보여줘요. (해제·직거래 제외) 위쪽 '전체 지역'에서 구를 고르면 동네 목록이 줄어들어요.</p>`;
+  }else{
+    try{await loadIndex()}catch(e){}
+    TOPROWS=await pickTopRows();
+    ctl=`<div class="fil"><label class="sbox" style="flex:1 1 260px;height:42px"><input id="tpq" placeholder="단지 이름으로 추가 (예: 봉담자이)" autocomplete="off"></label><span class="sm">${PICKS.length}/10곳</span></div>
+     <div class="fil" id="tsug"></div>
+     <div class="fil">${PICKS.length?`<button class="chip" data-tclr="1">모두 빼기</button>`:''}</div>
+     <p class="sm" style="margin:0 0 8px">단지를 최대 10곳까지 골라 두면 각 단지의 가장 최근 거래를 최신순으로 보여줘요. 고른 단지는 다음에 들어와도 그대로 남아 있어요.</p>`;
+  }
+  const rows=TOPROWS.map((x,i)=>{const pct=x.mx?x.a/x.mx*100:0,it=topItem(x),s=isPicked(it);
    return `<tr class="${s?'sel':''}">
    <td class="c-k"><button class="ck ${s?'on':''}" data-pick='${esc(JSON.stringify(it))}' aria-label="담기">${CK}</button></td>
-   <td class="c-n"><span class="b" style="background:var(--y);margin:0 6px 0 0">${i+1}</span><a class="nm" href="#c${esc(x[0])}">${esc(x[1])}</a>${badges(0,0,x[10])}<div class="sm">${esc(x[3])} · ${m2(x[6])} · ${x[7]}층</div></td>
-   <td class="num sm hide-m">${md(x[4])}</td>
-   <td class="num c-p"><span class="price">${won(x[5])}</span><div class="sm">${pct?(pct>100.05?`<span class="up">▲${(x[5]-x[11]).toLocaleString()}</span>`:'<span class="hide-m">최고가 대비 </span>'+pct.toFixed(1)+'%'):''}<span class="hide-d" style="display:none"> ${md(x[4])}</span></div></td></tr>`}).join('');
-  app.innerHTML=tabs()+`<div class="fil"><span class="sm" style="flex:1 1 260px">${TOPAREA}읍에서 거래가 가장 최근에 신고된 아파트 ${TOPN}곳이에요. 단지마다 최신 거래 1건만 보여줘요. (해제·직거래 제외)</span>
-   <button class="addbtn" id="pickTop">${TOPN}곳 한 번에 그림으로 만들기</button></div>`+
-   (t.length?`<table class="lst"><thead><tr><th></th><th>단지</th><th class="num hide-m">계약일</th><th class="num">거래가 · 최고가 대비</th></tr></thead><tbody>${rows}</tbody></table>`:'<div class="empty">최근 거래가 없어요</div>');
+   <td class="c-n"><span class="b" style="background:var(--y);margin:0 6px 0 0">${i+1}</span><a class="nm" href="#c${esc(x.id)}">${esc(x.n)}</a>${badges(0,0,x.hi)}${state.tm==='pick'?`<button class="chip" data-tdel="${esc(x.id)}" style="min-height:28px;padding:1px 9px;margin-left:6px;font-size:12px">빼기</button>`:''}<div class="sm">${esc(x.u)} · ${m2(x.ar)} · ${x.f}층</div></td>
+   <td class="num sm hide-m">${mdY(x.d)}</td>
+   <td class="num c-p"><span class="price">${won(x.a)}</span><div class="sm">${pct?(pct>100.05?`<span class="up">▲${(x.a-x.mx).toLocaleString()}</span>`:'<span class="hide-m">최고가 대비 </span>'+pct.toFixed(1)+'%'):''}<span class="hide-d" style="display:none"> ${mdY(x.d)}</span></div></td></tr>`}).join('');
+  app.innerHTML=tabs()+`<div class="fil">${tm('area','동네 고르기')}${tm('pick','단지 직접 고르기')}
+   ${TOPROWS.length?`<button class="addbtn" id="pickTop" style="margin-left:auto">${TOPROWS.length}곳 한 번에 그림으로 만들기</button>`:''}</div>`+ctl+
+   (TOPROWS.length?`<table class="lst"><thead><tr><th></th><th>단지</th><th class="num hide-m">계약일</th><th class="num">거래가 · 최고가 대비</th></tr></thead><tbody>${rows}</tbody></table>`:`<div class="empty">${state.tm==='pick'?'위 칸에 단지 이름을 입력해서 단지를 추가해 주세요':'최근 거래가 없어요'}</div>`);
   if(innerWidth<=640)app.querySelectorAll('.hide-d').forEach(e=>e.style.display='inline');
 }
+app.addEventListener('input',e=>{if(e.target.id==='tpq'){const g=$('#tsug');if(g)g.innerHTML=sugHTML()}});
+app.addEventListener('change',e=>{if(e.target.id==='tarea'){state.ta=e.target.value;tsave();renderTop()}});
 
 /* 단지 찾기 */
 async function renderFind(){
@@ -471,7 +521,12 @@ app.addEventListener('click',e=>{
   else if(b.id==='more'){state.shown+=60;state.tab==='find'||q.value.trim()?renderFind():renderNew()}
   else if(b.id==='back'){history.length>1?history.back():(location.hash='')}
   else if(b.id==='addcx'){if(CX.last)toggle(CX.last)}
-  else if(b.id==='pickTop'){const t=topList();if(!t.length)return;SEL=t.map(topItem);customTitle=`${TOPAREA} 최신 실거래 ${t.length}곳`;state.style='list';document.querySelectorAll('#styles button').forEach(x=>x.classList.toggle('on',x.dataset.s==='list'));renderBoard();renderTop();toast(`${t.length}곳을 담았어요`);if(innerWidth<=1000)$('#side').scrollIntoView({behavior:'smooth'})}
+  else if(b.dataset.tm){state.tm=b.dataset.tm;tsave();renderTop().then(()=>{const i=$('#tpq');if(i)i.focus()})}
+  else if(b.dataset.tn){state.tn=+b.dataset.tn;tsave();renderTop()}
+  else if(b.dataset.tadd){if(PICKS.length>=10)return toast('10곳까지 고를 수 있어요');PICKS.push(b.dataset.tadd);tsave();renderTop().then(()=>{const i=$('#tpq');if(i)i.focus()})}
+  else if(b.dataset.tdel){PICKS=PICKS.filter(i=>i!==b.dataset.tdel);tsave();renderTop()}
+  else if(b.dataset.tclr){PICKS=[];tsave();renderTop()}
+  else if(b.id==='pickTop'){const t=TOPROWS;if(!t.length)return;SEL=t.map(topItem);customTitle=topTitle();state.style='list';document.querySelectorAll('#styles button').forEach(x=>x.classList.toggle('on',x.dataset.s==='list'));renderBoard();renderTop();toast(`${t.length}곳을 담았어요`);if(innerWidth<=1000)$('#side').scrollIntoView({behavior:'smooth'})}
   else if(b.dataset.ar){CX.sel=+b.dataset.ar;drawArea()}
   else if(b.dataset.view){CX.view=b.dataset.view;renderTrades()}
   else if(b.dataset.allar){CX.all=!CX.all;renderTrades()}
