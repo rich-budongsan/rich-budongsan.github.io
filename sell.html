@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>매물접수 · 금액상담 - 리치부동산</title>
+<meta name="description" content="집 내놓기와 금액 상담을 휴대폰으로 간단히 접수하세요. 리치부동산">
+<style>
+:root{--y:#FFD21F;--ink:#1C1C1E;--sub:#62626a;--line:#d9d9de;--soft:#FFF7D1;--red:#C92A2D}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 "Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--y)}
+header div,main,footer{max-width:560px;margin:0 auto;padding:0 20px}
+header div{height:60px;display:flex;align-items:center;font-weight:900;font-size:19px}
+h1{font-size:28px;line-height:1.3;font-weight:900;margin:28px 0 4px}
+.lead{margin:0;color:var(--sub)}
+.f{margin:30px 0 0;border:0;padding:0}
+.l{display:block;font-weight:700;margin:0 0 9px;padding:0}
+.opt{font-weight:400;color:var(--sub)}
+input[type=text],input[type=tel],input[type=date],textarea{width:100%;height:56px;border:1.5px solid var(--line);border-radius:12px;padding:0 16px;background:#fff;-webkit-appearance:none;appearance:none}
+textarea{height:96px;padding:13px 16px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--y);outline-offset:1px;border-color:var(--ink)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.seg.two{grid-template-columns:1fr 1fr}
+.seg button,.q{border:1.5px solid var(--line);background:#fff;border-radius:12px;min-height:56px;padding:8px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--y);font-weight:700}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.row label span,.sub{display:block;font-size:15px;color:var(--sub);margin-bottom:5px}
+.list{margin-top:9px;display:grid;gap:8px}
+.q{width:100%;text-align:left;padding:10px 16px}.q b{display:block}.q small{color:var(--sub);font-size:14px}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:12px;padding:12px 16px}
+.pick b{display:block}.pick small{color:var(--sub)}
+.pick button{border:0;background:none;font-weight:700;min-height:44px;white-space:nowrap;cursor:pointer;text-decoration:underline}
+.won{min-height:24px;font-size:15px;font-weight:700;margin-top:5px}
+.box{background:#f5f5f6;border-radius:12px;padding:16px;margin-top:10px}
+.agree{display:flex;gap:12px;align-items:flex-start;font-weight:700;cursor:pointer}
+.agree input{width:24px;height:24px;flex:none;margin:1px 0;accent-color:var(--ink)}
+.box dl{margin:10px 0 0;font-size:14px;color:var(--sub)}.box dt{font-weight:700;float:left;clear:left;width:76px}.box dd{margin:0 0 3px 76px}
+.err{color:var(--red);font-weight:700;font-size:15px;margin:7px 0 0}
+.go{width:100%;min-height:62px;margin:28px 0 8px;border:0;border-radius:14px;background:var(--y);font-weight:900;font-size:19px;cursor:pointer}
+.go:disabled{opacity:.55}
+.hint{font-size:15px;color:var(--sub);text-align:center;margin:0}
+footer a{color:inherit}
+footer{margin-top:44px;padding-top:20px;padding-bottom:40px;font-size:15px;color:var(--sub)}
+footer b{color:var(--ink)}
+.hp{position:absolute;left:-9999px}
+#done{padding-top:50px}#done pre{white-space:pre-wrap;font:inherit;font-size:16px;background:#f5f5f6;border-radius:12px;padding:16px}
+a.go{display:grid;place-items:center;color:inherit;text-decoration:none}
+</style>
+</head>
+<body>
+<header><div>리치부동산</div></header>
+<main id="form">
+<h1>집 내놓기 · 금액 상담</h1>
+<p class="lead">접수하시면 확인하고 연락드릴게요.</p>
+<form id="fm" novalidate>
+<fieldset class="f" data-k="kind"><legend class="l">무엇을 도와드릴까요?</legend><div class="seg two" data-seg="kind"><button type="button">매물 내놓기</button><button type="button">금액 상담만</button></div></fieldset>
+<div class="f" data-k="apt"><label class="l" for="apt">아파트</label>
+ <div id="picked" class="pick" hidden><div><b id="pn"></b><small id="pa"></small></div><button type="button" id="chg">바꾸기</button></div>
+ <div id="srch"><input type="text" id="apt" placeholder="아파트 이름 검색" autocomplete="off"><div class="list" id="list"></div></div></div>
+<div class="f row" data-k="dong"><label><span class="l" style="color:inherit;font-size:inherit">동</span><input type="text" id="dong" inputmode="numeric" placeholder="101" maxlength="10" list="dl" autocomplete="off"><datalist id="dl"></datalist></label><label><span class="l" style="color:inherit;font-size:inherit">호</span><input type="text" id="ho" inputmode="numeric" placeholder="1203" maxlength="10" autocomplete="off"></label></div>
+<fieldset class="f" data-k="deal"><legend class="l" id="dealL">거래 종류</legend><div class="seg" data-seg="deal"><button type="button">매매</button><button type="button">전세</button><button type="button">월세</button></div></fieldset>
+<div class="f" data-k="price" id="priceF" hidden><span class="l">희망 금액 <span class="opt">(만원 단위)</span></span><div id="p1"><label><span class="sub" id="p1L"></span><input type="text" id="price" inputmode="numeric" placeholder="예: 48000" maxlength="9"></label><div class="won" id="w1" aria-live="polite"></div></div><div id="p2"><label><span class="sub">월세</span><input type="text" id="rent" inputmode="numeric" placeholder="예: 120" maxlength="7"></label><div class="won" id="w2" aria-live="polite"></div></div></div>
+<div id="sellOnly">
+<fieldset class="f" data-k="live"><legend class="l">거주 상황</legend><div class="seg" data-seg="live"><button type="button">집주인 거주</button><button type="button">세입자 거주</button><button type="button">비어 있음</button></div>
+<div class="box" id="ten" hidden><span class="sub">지금 세입자 계약 (아시는 만큼만)</span><div class="row"><label><span>보증금(만원)</span><input type="text" id="tdep" inputmode="numeric" maxlength="9"></label><label><span>월세(만원)</span><input type="text" id="trent" inputmode="numeric" maxlength="7"></label></div><label style="display:block;margin-top:10px"><span class="sub">계약 만기일</span><input type="date" id="tend"></label></div></fieldset>
+<fieldset class="f" data-k="move"><legend class="l">입주 가능 시기</legend><div class="seg" data-seg="move"><button type="button">즉시</button><button type="button">협의</button><button type="button">날짜 선택</button></div><input type="date" id="mdate" aria-label="입주 가능 날짜" style="margin-top:9px" hidden></fieldset>
+</div>
+<div class="f" data-k="name"><label class="l" for="name">이름</label><input type="text" id="name" autocomplete="name" maxlength="30"></div>
+<div class="f" data-k="tel"><label class="l" for="tel">연락처</label><input type="tel" id="tel" placeholder="010-0000-0000" autocomplete="tel" maxlength="13"></div>
+<div class="f"><label class="l" for="memo">남기실 말씀 <span class="opt">(선택)</span></label><textarea id="memo" maxlength="500" placeholder="수리한 곳, 통화 편한 시간 등"></textarea></div>
+<div class="hp" aria-hidden="true"><input type="text" id="hp" tabindex="-1" autocomplete="off"></div>
+<div class="f" data-k="agree"><div class="box" style="margin:0"><label class="agree"><input type="checkbox" id="agree"><span>개인정보 수집·이용에 동의해요 (필수)</span></label><dl><dt>수집 항목</dt><dd>이름, 연락처, 아파트 동·호수, 거래·임대차 내용</dd><dt>이용 목적</dt><dd>매물 접수와 금액 상담, 연락</dd><dt>보관 기간</dt><dd id="keep"></dd><dt>거부 권리</dt><dd>동의하지 않으실 수 있지만, 온라인 접수는 어려워요. 전화로 문의해 주세요.</dd></dl></div></div>
+<button class="go" id="go">접수하기</button><p class="hint" id="hint"></p><p class="err" id="fail" role="alert" hidden></p>
+</form>
+</main>
+<main id="done" hidden><h1 id="dh" tabindex="-1"></h1><p class="lead" id="dp"></p><a class="go" id="smsA" hidden>문자 다시 열기</a><pre id="sum"></pre></main>
+<footer><b>리치부동산</b><br>화성시 삼봉안길 30, 자이프라이드시티 단지내상가 101호<br><a href="tel:01043948600">010-4394-8600</a> · <a href="tel:0312948009">031-294-8009</a><br>오전 10시~오후 7시 30분, 일요일 휴무</footer>
+<script>
+/* ===== 여기만 바꾸면 돼요 ===== */
+const CONFIG={
+  ENDPOINT:'',            // 구글 시트 연결 주소. 비어 있으면 문자로 접수돼요.
+  PHONE:'01043948600',    // 문자 받을 번호
+  KEEP:'접수일부터 1년 보관 후 삭제' // 개인정보 보관 기간
+};
+/* ============================= */
+const $=i=>document.getElementById(i),S={kind:'',deal:'',live:'',move:'',apt:null};
+const NEAR=[['41590-2316','봉담자이프라이드시티','화성시 효행구','봉담읍 내리'],['41590-2317','힐스테이트봉담프라이드시티','화성시 효행구','봉담읍 내리']];
+let IDX=null,busy=false;
+$('keep').textContent=CONFIG.KEEP;
+$('hint').textContent=CONFIG.ENDPOINT?'':'누르면 내용이 채워진 문자창이 열려요. 전송을 눌러주세요.';
+const digits=v=>v.replace(/\D/g,''),norm=s=>s.replace(/\s/g,'').toLowerCase();
+function won(v){v=+digits(v);if(!v)return'';const e=Math.floor(v/10000),m=v%10000;return[(e?e.toLocaleString()+'억':''),(m?m.toLocaleString()+'만':'')].filter(Boolean).join(' ')+'원'}
+function loadIdx(){return IDX||(IDX=fetch('data/index.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>j.c).catch(()=>{IDX=null;return NEAR}))}
+function btn(a,b,fn){const x=document.createElement('button');x.type='button';x.className='q';const n=document.createElement('b'),s=document.createElement('small');n.textContent=a;s.textContent=b;x.append(n,s);x.onclick=fn;return x}
+async function search(){
+  const raw=$('apt').value.trim(),q=norm(raw),L=$('list');
+  if(!q){L.replaceChildren(...NEAR.map(c=>btn(c[1],c[2]+' '+c[3],()=>pick(c))));return}
+  const all=await loadIdx();if($('apt').value.trim()!==raw)return;
+  const hit=all.filter(c=>norm(c[1]).includes(q)||norm(c[3]+c[1]).includes(q)).sort((a,b)=>(b[2].startsWith('화성')-a[2].startsWith('화성'))||a[1].length-b[1].length).slice(0,6);
+  L.replaceChildren(...hit.map(c=>btn(c[1],c[2]+' '+c[3],()=>pick(c))),btn('“'+raw+'” 그대로 쓰기','목록에 없을 때 눌러주세요',()=>pick(['',raw,'',''])));
+}
+function pick(c){S.apt=c;$('pn').textContent=c[1];$('pa').textContent=(c[2]+' '+c[3]).trim();$('picked').hidden=false;$('srch').hidden=true;clr('apt');$('dl').replaceChildren();
+  if(c[0])fetch('data/c/'+encodeURIComponent(c[0])+'.json').then(r=>r.json()).then(j=>{if(S.apt!==c)return;const d=[...new Set(j.t.map(t=>digits(String(t[4]||''))).filter(Boolean))].sort((a,b)=>a-b);$('dl').replaceChildren(...d.map(v=>new Option(v+'동',v)))}).catch(()=>{});}
+$('chg').onclick=()=>{S.apt=null;$('picked').hidden=true;$('srch').hidden=false;$('apt').value='';search();$('apt').focus()};
+$('apt').oninput=search;$('apt').onfocus=loadIdx;search();
+document.querySelectorAll('[data-seg]').forEach(g=>{const k=g.dataset.seg;[...g.children].forEach(b=>{b.setAttribute('aria-pressed','false');b.onclick=()=>{S[k]=b.textContent;[...g.children].forEach(x=>x.setAttribute('aria-pressed',x===b));clr(k);ui()}})});
+function ui(){const c=S.kind==='금액 상담만';$('sellOnly').hidden=c;$('dealL').textContent=c?'어떤 금액이 궁금하세요?':'거래 종류';$('priceF').hidden=c||!S.deal;$('p2').hidden=S.deal!=='월세';$('p1L').textContent=S.deal==='매매'?'매매가':S.deal==='전세'?'전세 보증금':'보증금';$('ten').hidden=S.live!=='세입자 거주';$('mdate').hidden=S.move!=='날짜 선택'}
+[['price','w1'],['rent','w2']].forEach(([i,w])=>$(i).oninput=()=>{$(i).value=digits($(i).value);$(w).textContent=won($(i).value);clr('price')});
+['tdep','trent'].forEach(i=>$(i).oninput=()=>$(i).value=digits($(i).value));
+$('tel').oninput=()=>{const d=digits($('tel').value).slice(0,11);$('tel').value=d.length<4?d:d.length<8?d.slice(0,3)+'-'+d.slice(3):d.slice(0,3)+'-'+d.slice(3,-4)+'-'+d.slice(-4);clr('tel')};
+[['dong','dong'],['ho','dong'],['name','name'],['mdate','move']].forEach(([i,k])=>$(i).addEventListener('input',()=>clr(k)));$('agree').onchange=()=>clr('agree');
+const box=k=>document.querySelector(`[data-k="${k}"]`);
+function clr(k){box(k)?.querySelector('.err')?.remove()}
+function bad(k,m){clr(k);const p=document.createElement('p');p.className='err';p.textContent=m;if(k==='dong')p.style.gridColumn='1/-1';box(k).append(p);return k}
+function check(){const c=S.kind==='금액 상담만',e=[];
+  if(!S.kind)e.push(bad('kind','하나를 골라주세요.'));if(!S.apt)e.push(bad('apt','아파트를 검색해서 골라주세요.'));
+  if(!$('dong').value.trim()||!$('ho').value.trim())e.push(bad('dong','동과 호를 적어주세요.'));
+  if(!S.deal)e.push(bad('deal','하나를 골라주세요.'));
+  if(!c){if(S.deal&&(!+$('price').value&&!(S.deal==='월세'&&$('price').value!=='')||S.deal==='월세'&&!+$('rent').value))e.push(bad('price','희망 금액을 적어주세요. 잘 모르시면 맨 위에서 “금액 상담만”을 골라주세요.'));
+   if(!S.live)e.push(bad('live','하나를 골라주세요.'));if(!S.move||S.move==='날짜 선택'&&!$('mdate').value)e.push(bad('move','입주 가능 시기를 골라주세요.'))}
+  if(!$('name').value.trim())e.push(bad('name','이름을 적어주세요.'));
+  if(!/^0\d{8,10}$/.test(digits($('tel').value)))e.push(bad('tel','연락처를 확인해 주세요.'));
+  if(!$('agree').checked)e.push(bad('agree','동의가 필요해요.'));return e}
+function data(){const c=S.kind==='금액 상담만',t=!c&&S.live==='세입자 거주',d={kind:S.kind,apt:S.apt[1],addr:(S.apt[2]+' '+S.apt[3]).trim(),dong:$('dong').value.trim().replace(/동$/,''),ho:$('ho').value.trim().replace(/호$/,''),deal:S.deal,price:'',live:c?'':S.live,tenant:'',move:c?'':S.move==='날짜 선택'?$('mdate').value:S.move,name:$('name').value.trim(),tel:$('tel').value,memo:$('memo').value.trim(),agree:'동의',hp:$('hp').value};
+  if(!c)d.price=S.deal==='월세'?`보증금 ${won($('price').value)||'0원'} / 월 ${won($('rent').value)}`:won($('price').value);
+  if(t)d.tenant=[$('tdep').value&&'보증금 '+(won($('tdep').value)||'0원'),+$('trent').value&&'월 '+won($('trent').value),$('tend').value&&'만기 '+$('tend').value].filter(Boolean).join(' / ');return d}
+function text(d){return['[리치부동산 '+(d.kind==='금액 상담만'?'금액상담':'매물접수')+']',d.apt+' '+d.dong+'동 '+d.ho+'호',d.deal+(d.price?' '+d.price:''),d.live&&'거주: '+d.live,d.tenant&&'세입자: '+d.tenant,d.move&&'입주: '+d.move,'이름: '+d.name,'연락처: '+d.tel,d.memo&&'메모: '+d.memo].filter(Boolean).join('\n')}
+const smsURL=t=>'sms:'+CONFIG.PHONE+(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(t);
+function finish(d,sms){$('form').hidden=true;$('done').hidden=false;$('sum').textContent=text(d);if(sms){$('dh').textContent='문자창에서 전송을 눌러주세요';$('dp').textContent='전송하셔야 접수가 끝나요. 문자창이 안 열리면 아래 버튼을 누르거나, 내용을 복사해 010-4394-8600으로 보내주세요.';$('smsA').hidden=false;$('smsA').href=smsURL(text(d))}else{$('dh').textContent='접수됐어요';$('dp').textContent='확인하고 연락드릴게요. 접수하신 내용이에요.'}scrollTo(0,0);$('dh').focus()}
+$('fm').onsubmit=async ev=>{ev.preventDefault();if(busy)return;const e=check();if(e.length){box(e[0]).scrollIntoView({behavior:'smooth',block:'center'});return}
+  const d=data();if(!CONFIG.ENDPOINT){location.href=smsURL(text(d));finish(d,true);return}
+  busy=true;$('go').disabled=true;$('go').textContent='접수하는 중…';$('fail').hidden=true;
+  try{const r=await fetch(CONFIG.ENDPOINT,{method:'POST',body:JSON.stringify(d)});const j=await r.json();if(!j.ok)throw 0;finish(d,false)}
+  catch(x){$('fail').textContent='접수가 확인되지 않았어요. 다시 눌러보시거나 010-4394-8600으로 전화해 주세요.';$('fail').hidden=false}
+  busy=false;$('go').disabled=false;$('go').textContent='접수하기'};
+ui();
+</script>
+</body>
+</html>
