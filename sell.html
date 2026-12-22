@@ -44,6 +44,10 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--y);outli
 footer a{color:inherit}
 footer{margin-top:44px;padding-top:20px;padding-bottom:40px;font-size:15px;color:var(--sub)}
 footer b{color:var(--ink)}
+.ph{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.ph>*{aspect-ratio:1;border-radius:12px;position:relative}
+.ph img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
+.ph .add{border:1.5px dashed #9a9aa2;background:#fff;cursor:pointer;font-weight:700;font-size:15px;padding:0}
+.ph .x{position:absolute;top:0;right:0;width:36px;height:36px;border:0;border-radius:0 12px 0 12px;background:rgba(28,28,30,.85);color:#fff;font-size:18px;line-height:1;cursor:pointer}
 .hp{position:absolute;left:-9999px}
 #done{padding-top:50px}#done pre{white-space:pre-wrap;font:inherit;font-size:16px;background:#f5f5f6;border-radius:12px;padding:16px}
 a.go{display:grid;place-items:center;color:inherit;text-decoration:none}
@@ -56,9 +60,9 @@ a.go{display:grid;place-items:center;color:inherit;text-decoration:none}
 <p class="lead">접수하시면 확인하고 연락드릴게요.</p>
 <form id="fm" novalidate>
 <fieldset class="f" data-k="kind"><legend class="l">무엇을 도와드릴까요?</legend><div class="seg two" data-seg="kind"><button type="button">매물 내놓기</button><button type="button">금액 상담만</button></div></fieldset>
-<div class="f" data-k="apt"><label class="l" for="apt">아파트</label>
+<div class="f" data-k="apt"><span class="l">아파트</span>
  <div id="picked" class="pick" hidden><div><b id="pn"></b><small id="pa"></small></div><button type="button" id="chg">바꾸기</button></div>
- <div id="srch"><input type="text" id="apt" placeholder="아파트 이름 검색" autocomplete="off"><div class="list" id="list"></div></div></div>
+ <div id="srch"><input type="text" id="apt" aria-label="아파트 이름 검색" placeholder="아파트 이름을 적어주세요" autocomplete="off" hidden><div class="list" id="list"></div></div></div>
 <div class="f row" data-k="dong"><label><span class="l" style="color:inherit;font-size:inherit">동</span><input type="text" id="dong" inputmode="numeric" placeholder="101" maxlength="10" list="dl" autocomplete="off"><datalist id="dl"></datalist></label><label><span class="l" style="color:inherit;font-size:inherit">호</span><input type="text" id="ho" inputmode="numeric" placeholder="1203" maxlength="10" autocomplete="off"></label></div>
 <fieldset class="f" data-k="deal"><legend class="l" id="dealL">거래 종류</legend><div class="seg" data-seg="deal"><button type="button">매매</button><button type="button">전세</button><button type="button">월세</button></div></fieldset>
 <div class="f" data-k="price" id="priceF" hidden><span class="l">희망 금액 <span class="opt">(만원 단위)</span></span><div id="p1"><label><span class="sub" id="p1L"></span><input type="text" id="price" inputmode="numeric" placeholder="예: 48000" maxlength="9"></label><div class="won" id="w1" aria-live="polite"></div></div><div id="p2"><label><span class="sub">월세</span><input type="text" id="rent" inputmode="numeric" placeholder="예: 120" maxlength="7"></label><div class="won" id="w2" aria-live="polite"></div></div></div>
@@ -69,9 +73,12 @@ a.go{display:grid;place-items:center;color:inherit;text-decoration:none}
 </div>
 <div class="f" data-k="name"><label class="l" for="name">이름</label><input type="text" id="name" autocomplete="name" maxlength="30"></div>
 <div class="f" data-k="tel"><label class="l" for="tel">연락처</label><input type="tel" id="tel" placeholder="010-0000-0000" autocomplete="tel" maxlength="13"></div>
+<div class="f" data-k="photo"><span class="l">사진 <span class="opt">(없어도 괜찮아요 ^^)</span></span>
+ <div id="phUp"><div class="ph" id="ph"></div><input type="file" id="file" accept="image/*" multiple hidden><p class="sub" id="phN" style="margin:7px 0 0" aria-live="polite"></p></div>
+ <p class="box" id="phSms" style="margin:0">사진이 있으시면, 접수하기를 누른 뒤 열리는 문자창에서 함께 첨부해 주세요.</p></div>
 <div class="f"><label class="l" for="memo">남기실 말씀 <span class="opt">(선택)</span></label><textarea id="memo" maxlength="500" placeholder="수리한 곳, 통화 편한 시간 등"></textarea></div>
 <div class="hp" aria-hidden="true"><input type="text" id="hp" tabindex="-1" autocomplete="off"></div>
-<div class="f" data-k="agree"><div class="box" style="margin:0"><label class="agree"><input type="checkbox" id="agree"><span>개인정보 수집·이용에 동의해요 (필수)</span></label><dl><dt>수집 항목</dt><dd>이름, 연락처, 아파트 동·호수, 거래·임대차 내용</dd><dt>이용 목적</dt><dd>매물 접수와 금액 상담, 연락</dd><dt>보관 기간</dt><dd id="keep"></dd><dt>거부 권리</dt><dd>동의하지 않으실 수 있지만, 온라인 접수는 어려워요. 전화로 문의해 주세요.</dd></dl></div></div>
+<div class="f" data-k="agree"><div class="box" style="margin:0"><label class="agree"><input type="checkbox" id="agree"><span>개인정보 수집·이용에 동의해요 (필수)</span></label><dl><dt>수집 항목</dt><dd>이름, 연락처, 아파트 동·호수, 거래·임대차 내용, 집 사진(올리신 경우)</dd><dt>이용 목적</dt><dd>매물 접수와 금액 상담, 연락</dd><dt>보관 기간</dt><dd id="keep"></dd><dt>거부 권리</dt><dd>동의하지 않으실 수 있지만, 온라인 접수는 어려워요. 전화로 문의해 주세요.</dd></dl></div></div>
 <button class="go" id="go">접수하기</button><p class="hint" id="hint"></p><p class="err" id="fail" role="alert" hidden></p>
 </form>
 </main>
@@ -80,7 +87,7 @@ a.go{display:grid;place-items:center;color:inherit;text-decoration:none}
 <script>
 /* ===== 여기만 바꾸면 돼요 ===== */
 const CONFIG={
-  ENDPOINT:'',            // 구글 시트 연결 주소. 비어 있으면 문자로 접수돼요.
+  ENDPOINT:'https://script.google.com/macros/s/AKfycbxN0LahFMWfuiCQssBm-LdU64qpX_UoSIdscv5RwxhbsfnQ8FCurBvBQPPAiJIKUEJ5/exec',            // 구글 시트 연결 주소. 비어 있으면 문자로 접수돼요.
   PHONE:'01043948600',    // 문자 받을 번호
   KEEP:'접수일부터 1년 보관 후 삭제' // 개인정보 보관 기간
 };
@@ -96,14 +103,17 @@ function loadIdx(){return IDX||(IDX=fetch('data/index.json').then(r=>{if(!r.ok)t
 function btn(a,b,fn){const x=document.createElement('button');x.type='button';x.className='q';const n=document.createElement('b'),s=document.createElement('small');n.textContent=a;s.textContent=b;x.append(n,s);x.onclick=fn;return x}
 async function search(){
   const raw=$('apt').value.trim(),q=norm(raw),L=$('list');
-  if(!q){L.replaceChildren(...NEAR.map(c=>btn(c[1],c[2]+' '+c[3],()=>pick(c))));return}
+  if(!q){const near=NEAR.map(c=>btn(c[1],c[2]+' '+c[3],()=>pick(c)));
+    if($('apt').hidden)near.push(btn('그 외 아파트','이름으로 검색하기',()=>{$('apt').hidden=false;L.replaceChildren();$('apt').focus();loadIdx()}));
+    else near.length=0;
+    L.replaceChildren(...near);return}
   const all=await loadIdx();if($('apt').value.trim()!==raw)return;
-  const hit=all.filter(c=>norm(c[1]).includes(q)||norm(c[3]+c[1]).includes(q)).sort((a,b)=>(b[2].startsWith('화성')-a[2].startsWith('화성'))||a[1].length-b[1].length).slice(0,6);
+  L.replaceChildren();const hit=all.filter(c=>norm(c[1]).includes(q)||norm(c[3]+c[1]).includes(q)).sort((a,b)=>(b[2].startsWith('화성')-a[2].startsWith('화성'))||a[1].length-b[1].length).slice(0,8);
   L.replaceChildren(...hit.map(c=>btn(c[1],c[2]+' '+c[3],()=>pick(c))),btn('“'+raw+'” 그대로 쓰기','목록에 없을 때 눌러주세요',()=>pick(['',raw,'',''])));
 }
 function pick(c){S.apt=c;$('pn').textContent=c[1];$('pa').textContent=(c[2]+' '+c[3]).trim();$('picked').hidden=false;$('srch').hidden=true;clr('apt');$('dl').replaceChildren();
   if(c[0])fetch('data/c/'+encodeURIComponent(c[0])+'.json').then(r=>r.json()).then(j=>{if(S.apt!==c)return;const d=[...new Set(j.t.map(t=>digits(String(t[4]||''))).filter(Boolean))].sort((a,b)=>a-b);$('dl').replaceChildren(...d.map(v=>new Option(v+'동',v)))}).catch(()=>{});}
-$('chg').onclick=()=>{S.apt=null;$('picked').hidden=true;$('srch').hidden=false;$('apt').value='';search();$('apt').focus()};
+$('chg').onclick=()=>{S.apt=null;$('picked').hidden=true;$('srch').hidden=false;$('apt').value='';$('apt').hidden=true;search()};
 $('apt').oninput=search;$('apt').onfocus=loadIdx;search();
 document.querySelectorAll('[data-seg]').forEach(g=>{const k=g.dataset.seg;[...g.children].forEach(b=>{b.setAttribute('aria-pressed','false');b.onclick=()=>{S[k]=b.textContent;[...g.children].forEach(x=>x.setAttribute('aria-pressed',x===b));clr(k);ui()}})});
 function ui(){const c=S.kind==='금액 상담만';$('sellOnly').hidden=c;$('dealL').textContent=c?'어떤 금액이 궁금하세요?':'거래 종류';$('priceF').hidden=c||!S.deal;$('p2').hidden=S.deal!=='월세';$('p1L').textContent=S.deal==='매매'?'매매가':S.deal==='전세'?'전세 보증금':'보증금';$('ten').hidden=S.live!=='세입자 거주';$('mdate').hidden=S.move!=='날짜 선택'}
@@ -111,6 +121,17 @@ function ui(){const c=S.kind==='금액 상담만';$('sellOnly').hidden=c;$('deal
 ['tdep','trent'].forEach(i=>$(i).oninput=()=>$(i).value=digits($(i).value));
 $('tel').oninput=()=>{const d=digits($('tel').value).slice(0,11);$('tel').value=d.length<4?d:d.length<8?d.slice(0,3)+'-'+d.slice(3):d.slice(0,3)+'-'+d.slice(3,-4)+'-'+d.slice(-4);clr('tel')};
 [['dong','dong'],['ho','dong'],['name','name'],['mdate','move']].forEach(([i,k])=>$(i).addEventListener('input',()=>clr(k)));$('agree').onchange=()=>clr('agree');
+/* 사진: 휴대폰에서 줄여서 보내요 (위치정보는 지워져요) */
+const MAX=10;let PH=[],reading=false;
+$('phUp').hidden=!CONFIG.ENDPOINT;$('phSms').hidden=!!CONFIG.ENDPOINT;
+function drawPh(){const L=PH.map((u,i)=>{const d=document.createElement('div'),m=new Image(),x=document.createElement('button');m.src=u;m.alt='올린 사진 '+(i+1);x.type='button';x.className='x';x.textContent='×';x.setAttribute('aria-label','사진 '+(i+1)+' 빼기');x.onclick=()=>{PH.splice(i,1);clr('photo');drawPh()};d.append(m,x);return d});
+  if(PH.length<MAX){const a=document.createElement('button');a.type='button';a.className='add';a.textContent=reading?'여는 중…':'+ 추가';a.disabled=reading;a.onclick=()=>$('file').click();L.push(a)}
+  $('ph').replaceChildren(...L);$('phN').textContent=PH.length?PH.length+'장 / 최대 '+MAX+'장':'최대 '+MAX+'장까지 올릴 수 있어요.'}
+function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),m=new Image();m.onload=()=>{const k=Math.min(1,1600/Math.max(m.naturalWidth,m.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(m.naturalWidth*k);c.height=Math.round(m.naturalHeight*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);URL.revokeObjectURL(u);const o=c.toDataURL('image/jpeg',.8);o.startsWith('data:image/jpeg')&&o.length>100?ok(o):no()};m.onerror=()=>{URL.revokeObjectURL(u);no()};m.src=u})}
+$('file').onchange=async()=>{const fs=[...$('file').files];$('file').value='';if(!fs.length)return;clr('photo');const over=fs.length>MAX-PH.length;let fail=0;reading=true;drawPh();
+  for(const f of fs.slice(0,MAX-PH.length)){try{PH.push(await shrink(f))}catch(e){fail++}}
+  reading=false;drawPh();if(fail)bad('photo',fail+'장은 열 수 없어서 빠졌어요. 다른 사진으로 올려주세요.');else if(over)bad('photo','사진은 '+MAX+'장까지만 올릴 수 있어요.')};
+drawPh();
 const box=k=>document.querySelector(`[data-k="${k}"]`);
 function clr(k){box(k)?.querySelector('.err')?.remove()}
 function bad(k,m){clr(k);const p=document.createElement('p');p.className='err';p.textContent=m;if(k==='dong')p.style.gridColumn='1/-1';box(k).append(p);return k}
@@ -129,10 +150,10 @@ function data(){const c=S.kind==='금액 상담만',t=!c&&S.live==='세입자 �
 function text(d){return['[리치부동산 '+(d.kind==='금액 상담만'?'금액상담':'매물접수')+']',d.apt+' '+d.dong+'동 '+d.ho+'호',d.deal+(d.price?' '+d.price:''),d.live&&'거주: '+d.live,d.tenant&&'세입자: '+d.tenant,d.move&&'입주: '+d.move,'이름: '+d.name,'연락처: '+d.tel,d.memo&&'메모: '+d.memo].filter(Boolean).join('\n')}
 const smsURL=t=>'sms:'+CONFIG.PHONE+(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(t);
 function finish(d,sms){$('form').hidden=true;$('done').hidden=false;$('sum').textContent=text(d);if(sms){$('dh').textContent='문자창에서 전송을 눌러주세요';$('dp').textContent='전송하셔야 접수가 끝나요. 문자창이 안 열리면 아래 버튼을 누르거나, 내용을 복사해 010-4394-8600으로 보내주세요.';$('smsA').hidden=false;$('smsA').href=smsURL(text(d))}else{$('dh').textContent='접수됐어요';$('dp').textContent='확인하고 연락드릴게요. 접수하신 내용이에요.'}scrollTo(0,0);$('dh').focus()}
-$('fm').onsubmit=async ev=>{ev.preventDefault();if(busy)return;const e=check();if(e.length){box(e[0]).scrollIntoView({behavior:'smooth',block:'center'});return}
+$('fm').onsubmit=async ev=>{ev.preventDefault();if(busy||reading)return;const e=check();if(e.length){box(e[0]).scrollIntoView({behavior:'smooth',block:'center'});return}
   const d=data();if(!CONFIG.ENDPOINT){location.href=smsURL(text(d));finish(d,true);return}
-  busy=true;$('go').disabled=true;$('go').textContent='접수하는 중…';$('fail').hidden=true;
-  try{const r=await fetch(CONFIG.ENDPOINT,{method:'POST',body:JSON.stringify(d)});const j=await r.json();if(!j.ok)throw 0;finish(d,false)}
+  busy=true;$('go').disabled=true;$('go').textContent=PH.length?'사진과 함께 보내는 중…':'접수하는 중…';$('fail').hidden=true;
+  try{const r=await fetch(CONFIG.ENDPOINT,{method:'POST',body:JSON.stringify({...d,photos:PH.map(u=>u.split(',')[1])})});const j=await r.json();if(!j.ok)throw 0;finish(d,false);if(PH.length)$('dp').textContent=j.photos===PH.length?'사진 '+PH.length+'장도 잘 받았어요. 확인하고 연락드릴게요.':'접수는 됐지만 사진이 다 올라가지 않았어요. 사진은 010-4394-8600으로 문자로 보내주세요.'}
   catch(x){$('fail').textContent='접수가 확인되지 않았어요. 다시 눌러보시거나 010-4394-8600으로 전화해 주세요.';$('fail').hidden=false}
   busy=false;$('go').disabled=false;$('go').textContent='접수하기'};
 ui();
